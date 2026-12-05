@@ -8,6 +8,7 @@
     {
       "matches": ["https://github.com/*"],
       "js": [
+        "github.js",
         "cache.js",
         "translators/builtin.js",
         "content.js"

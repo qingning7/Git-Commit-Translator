@@ -9,33 +9,10 @@ globalThis.GCT.builtinTranslator
     console.error("[GCT] 内置翻译检测失败：", error);
   });
 
-const isCommitHistory =
-  /^\/[^/]+\/[^/]+\/commits(?:\/|$)/.test(window.location.pathname);
+const isCommitHistory = globalThis.GCT.github.isCommitHistoryPage();
 
 function initializeTranslation() {
-  const links = document.querySelectorAll(
-    'a[title][href*="/commit/"]'
-  );
-
-  const commitsByUrl = new Map();
-
-  for (const link of links) {
-    const rawTitle = link.getAttribute("title") ?? ""; 
-    const message = rawTitle.split(/\r?\n/)[0].trim();
-    const url = link.href;
-
-    if (!message || commitsByUrl.has(url)) {
-      continue;
-    }
-
-    commitsByUrl.set(url, {
-      message,
-      url,
-      anchor: link,
-    });
-  }
-
-  const commits = Array.from(commitsByUrl.values());
+  const commits = globalThis.GCT.github.collectCommits();
 
   console.log("[GCT] 候选提交标题数量：", commits.length);
   console.table(commits);
@@ -143,11 +120,7 @@ if (isCommitHistory) {
   const observer = new MutationObserver(tryInitialize);
 
   function tryInitialize() {
-    const firstLink = document.querySelector(
-      'a[title][href*="/commit/"]'
-    );
-
-    if (!firstLink) {
+    if (globalThis.GCT.github.collectCommits().length === 0) {
       return;
     }
 

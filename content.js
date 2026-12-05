@@ -1,9 +1,18 @@
 console.log("[GCT] content script 已运行");
 
+globalThis.GCT.builtinTranslator
+  .getAvailability()
+  .then((status) => {
+    console.log("[GCT] 内置翻译状态：", status);
+  })
+  .catch((error) => {
+    console.error("[GCT] 内置翻译检测失败：", error);
+  });
+
 const isCommitHistory =
   /^\/[^/]+\/[^/]+\/commits(?:\/|$)/.test(window.location.pathname);
 
-function initializePreview() {
+function initializeTranslation() {
   const links = document.querySelectorAll(
     'a[title][href*="/commit/"]'
   );
@@ -49,16 +58,51 @@ function initializePreview() {
       continue;
     }
 
-    const preview = document.createElement("span");
+    const translation = document.createElement("span");
 
-    preview.className = "gct-translation-preview";
-    preview.dataset.gctCommitUrl = commit.url;
-    preview.textContent = "【译文占位】这里将显示中文翻译";
+    translation.className = "gct-translation-preview";
+    translation.dataset.gctCommitUrl = commit.url;
+    translation.textContent = "正在检查翻译环境…";
 
-    preview.style.marginLeft = "8px";
-    preview.style.fontSize = "12px";
-    preview.style.color = "var(--fgColor-muted, #656d76)";
-    titleContainer.insertAdjacentElement("afterend", preview);
+    globalThis.GCT.builtinTranslator
+      .getAvailability()
+      .then(async (status) => {
+        if (status !== "available") {
+          const needsSetup =
+            status === "downloadable" || status === "downloading";
+
+          translation.textContent = needsSetup
+            ? "翻译模型尚未就绪，需要先完成启用"
+            : "当前环境暂不支持自动翻译";
+
+          return;
+        }
+
+        translation.textContent = "翻译中…";
+
+        const translatedText =
+          await globalThis.GCT.builtinTranslator.translate(
+            commit.message
+          );
+
+        if (translation.isConnected) {
+          translation.textContent = translatedText;
+          translation.lang = "zh";
+        }
+      })
+      .catch((error) => {
+        console.error("[GCT] 自动翻译失败：", error);
+
+        if (translation.isConnected) {
+          translation.textContent = "自动翻译失败";
+          translation.title = error.message;
+        }
+      });
+
+    translation.style.marginLeft = "8px";
+    translation.style.fontSize = "12px";
+    translation.style.color = "var(--fgColor-muted, #656d76)";
+    titleContainer.insertAdjacentElement("afterend", translation);
     insertedCount++;
   }
 
@@ -78,7 +122,7 @@ if (isCommitHistory) {
     }
 
     observer.disconnect();
-    initializePreview();
+    initializeTranslation();
   }
 
   observer.observe(document.documentElement, {

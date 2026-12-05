@@ -9,8 +9,6 @@ globalThis.GCT.builtinTranslator
     console.error("[GCT] 内置翻译检测失败：", error);
   });
 
-const isCommitHistory = globalThis.GCT.github.isCommitHistoryPage();
-
 function initializeTranslation() {
   const commits = globalThis.GCT.github.collectCommits();
 
@@ -116,26 +114,33 @@ function initializeTranslation() {
   console.log("[GCT] 本次新增占位数量：", insertedCount);
 }
 
-if (isCommitHistory) {
-  const observer = new MutationObserver(tryInitialize);
+let scanTimer = null;
 
-  function tryInitialize() {
-    if (globalThis.GCT.github.collectCommits().length === 0) {
+function scheduleTranslation() {
+  if (scanTimer !== null) {
+    return;
+  }
+
+  scanTimer = setTimeout(() => {
+    scanTimer = null;
+
+    if (!globalThis.GCT.github.isCommitHistoryPage()) {
       return;
     }
 
-    observer.disconnect();
     initializeTranslation();
-  }
-
-  observer.observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["title", "href"],
-  });
-
-  tryInitialize();
-} else {
-  console.log("[GCT] 当前页面不是提交历史页面");
+  }, 150);
 }
+
+const observer = new MutationObserver(scheduleTranslation);
+
+observer.observe(document.documentElement, {
+  childList: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: ["title", "href"],
+});
+
+window.addEventListener("popstate", scheduleTranslation);
+
+scheduleTranslation();

@@ -62,11 +62,33 @@ function initializeTranslation() {
 
     translation.className = "gct-translation-preview";
     translation.dataset.gctCommitUrl = commit.url;
-    translation.textContent = "正在检查翻译环境…";
+    translation.textContent = "正在读取缓存…";
 
-    globalThis.GCT.builtinTranslator
-      .getAvailability()
-      .then(async (status) => {
+    globalThis.GCT.cache
+      .get(commit.message)
+      .catch((cacheError) => {
+        console.warn("[GCT] 缓存读取失败：", cacheError);
+        return null;
+      })
+      .then(async (cachedText) => {
+        if (!translation.isConnected) {
+          return;
+        }
+
+        if (cachedText !== null) {
+          translation.textContent = cachedText;
+          translation.lang = "zh";
+
+          console.log("[GCT] 已命中缓存：", commit.message);
+          return;
+        }
+
+        console.log("[GCT] 缓存未命中：", commit.message);
+
+        translation.textContent = "正在检查翻译环境";
+
+        const status = await globalThis.GCT.builtinTranslator.getAvailability();
+
         if (status !== "available") {
           const needsSetup =
             status === "downloadable" || status === "downloading";
@@ -88,6 +110,14 @@ function initializeTranslation() {
         if (translation.isConnected) {
           translation.textContent = translatedText;
           translation.lang = "zh";
+        }
+
+        try {
+          await globalThis.GCT.cache.set(commit.message, translatedText);
+
+          console.log("[GCT] 已缓存：", commit.message);
+        } catch (cacheError) {
+          console.warn("[GCT] 缓存写入失败：", cacheError);
         }
       })
       .catch((error) => {

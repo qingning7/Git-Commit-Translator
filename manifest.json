@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Git Commit Translator",
+  "version": "0.1.0",
+  "description": "在 GitHub 提交记录旁显示中文译文。",
+  "content_scripts": [
+    {
+      "matches": ["https://github.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

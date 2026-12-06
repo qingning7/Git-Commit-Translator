@@ -4,7 +4,17 @@
   "version": "0.1.0",
   "description": "在 GitHub 提交记录旁显示中文译文。",
   "permissions": ["storage"],
-  "content_scripts": [
+  "action": {
+    "default_title": "打开翻译设置"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+    "content_scripts": [
     {
       "matches": ["https://github.com/*"],
       "js": [

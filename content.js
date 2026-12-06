@@ -68,10 +68,49 @@ function initializeTranslation() {
           const needsSetup =
             status === "downloadable" || status === "downloading";
 
-          translation.textContent = needsSetup
-            ? "翻译模型尚未就绪，需要先完成启用"
-            : "当前环境暂不支持自动翻译";
+          if (!needsSetup) {
+            translation.textContent = "当前环境暂不支持自动翻译";
+            return;
+          }
 
+          const settingsLink = document.createElement("a");
+          settingsLink.href = "#";
+          settingsLink.textContent = "翻译模型尚未启用，点击此处完成启用";
+          settingsLink.style.color = "var(--fgColor-accent, #0969da)";
+          settingsLink.style.textDecoration = "underline";
+
+          let isOpeningSettings = false;
+
+          settingsLink.addEventListener("click", async (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+
+            if (isOpeningSettings) {
+              return;
+            }
+
+            isOpeningSettings = true;
+
+            try {
+              const response = await chrome.runtime.sendMessage({
+                type: "GCT_OPEN_OPTIONS",
+              });
+
+              if (!response?.ok) {
+                throw new Error(response?.error ?? "打开设置页失败");
+              }
+
+              settingsLink.textContent =
+                "翻译模型尚未启用，点击此处完成启用";
+            } catch (error) {
+              console.error("[GCT] 请求打开设置页失败：", error);
+              settingsLink.textContent = "打开设置失败，点击重试";
+            } finally {
+              isOpeningSettings = false;
+            }
+          });
+
+          translation.replaceChildren(settingsLink);
           return;
         }
 

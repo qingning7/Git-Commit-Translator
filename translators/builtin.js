@@ -14,7 +14,7 @@ globalThis.GCT.builtinTranslator = {
     });
   },
 
-  async translate(text, onProgress = () => {}) {
+  prepare(onProgress = () => {}) {
     if (!this.translatorPromise) {
       console.log("[GCT] 创建翻译器实例");
 
@@ -32,7 +32,12 @@ globalThis.GCT.builtinTranslator = {
       });
     }
 
-    const translator = await this.translatorPromise;
+    return this.translatorPromise;
+  },
+
+  async translate(text, onProgress = () => {}) {
+    const translator = await this.prepare(onProgress);
+
     return translator.translate(text);
   },
 };

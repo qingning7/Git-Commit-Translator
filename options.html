@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Git Commit Translator</title>
+  </head>
+  <body>
+    <main>
+      <h1>翻译设置</h1>
+
+      <section aria-labelledby="translation-service-title">
+        <h2 id="translation-service-title">翻译服务</h2>
+        <p>当前使用：浏览器内置翻译</p>
+        <p>首次使用可能需要下载翻译资源。</p>
+        <p id="translation-status" role="status">正在检测翻译环境…</p>
+        <button id="enable-translation" type="button" hidden>
+          启用本地翻译
+        </button>
+      </section>
+    </main>
+    <script src="translators/builtin.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

@@ -10,16 +10,84 @@
       <h1>翻译设置</h1>
 
       <section aria-labelledby="translation-service-title">
-        <h2 id="translation-service-title">翻译服务</h2>
-        <p>当前使用：浏览器内置翻译</p>
+        <h2 id="translation-service-title">内置翻译状态</h2>
         <p>首次使用可能需要下载翻译资源。</p>
         <p id="translation-status" role="status">正在检测翻译环境…</p>
         <button id="enable-translation" type="button" hidden>
           启用本地翻译
         </button>
       </section>
+      <section aria-labelledby="api-settings-title">
+        <h2 id="api-settings-title">翻译服务配置</h2>
+
+        <p>
+          <label for="translation-provider">翻译方式</label>
+          <select id="translation-provider">
+            <option value="builtin">浏览器内置API</option>
+            <option value="openai-compatible">自定义API</option>
+          </select>
+        </p>
+
+        <p>
+          <button id="test-api" type="button">测试连接</button>
+        </p>
+        <p id="api-test-status" role="status"></p>
+
+        <fieldset id="api-settings" hidden disabled>
+          <legend>兼容 OpenAI Chat Completions 的接口</legend>
+
+          <p>
+            <label for="api-endpoint">API 基础地址</label>
+            <br />
+            <input
+              id="api-endpoint"
+              type="url"
+              placeholder="https://api.example.com"
+              aria-describedby="api-endpoint-help"
+              spellcheck="false"
+              required
+            />
+          </p>
+
+          <p id="api-endpoint-help">
+            填写服务商提供的基础地址
+          </p>
+
+          <p>
+            <label for="api-key">API Key</label>
+            <br />
+            <input
+              id="api-key"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              required
+            />
+          </p>
+
+          <p>
+            <label for="api-model">模型名称</label>
+            <br />
+            <input
+              id="api-model"
+              type="text"
+              placeholder="填写服务商提供的模型标识"
+              spellcheck="false"
+              required
+            />
+          </p>
+        </fieldset>
+        <p>
+          <button id="save-settings" type="button" disabled>
+            保存配置
+          </button>
+        </p>
+        <p id="settings-status" role="status">正在读取配置…</p>
+      </section>
     </main>
     <script src="translators/builtin.js"></script>
+    <script src="translators/api.js"></script>
+    <script src="settings.js"></script>
     <script src="options.js"></script>
   </body>
 </html>

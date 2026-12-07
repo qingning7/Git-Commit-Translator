@@ -1,15 +1,13 @@
-console.log("[GCT] content script 已运行");
+let translationProvider = null;
 
-globalThis.GCT.builtinTranslator
-  .getAvailability()
-  .then((status) => {
-    console.log("[GCT] 内置翻译状态：", status);
-  })
-  .catch((error) => {
-    console.error("[GCT] 内置翻译检测失败：", error);
-  });
+let scanTimer = null;
+
+const observer = new MutationObserver(scheduleTranslation);
 
 function initializeTranslation() {
+  if (translationProvider === null) {
+    return;
+  }
   const commits = globalThis.GCT.github.collectCommits();
 
   console.log("[GCT] 候选提交标题数量：", commits.length);
@@ -39,6 +37,40 @@ function initializeTranslation() {
     translation.dataset.gctCommitUrl = commit.url;
     translation.textContent = "正在读取缓存…";
 
+    translation.style.marginLeft = "8px";
+    translation.style.fontSize = "12px";
+    translation.style.color = "var(--fgColor-muted, #656d76)";
+    titleContainer.insertAdjacentElement("afterend", translation);
+    insertedCount++;
+
+    if (translationProvider === "openai-compatible") {
+      translation.textContent = "AI 翻译中…";
+
+      chrome.runtime.sendMessage({
+        type: "GCT_TRANSLATE_API",
+        text: commit.message,
+      })
+        .then((response) => {
+          if (!response?.ok) {
+            throw new Error(response?.error ?? "后台翻译失败");
+          }
+
+          if (translation.isConnected) {
+            translation.textContent = response.translatedText;
+            translation.lang = "zh";
+          }
+        })
+        .catch((error) => {
+          console.error("[GCT] AI 自动翻译失败：", error);
+
+          if (translation.isConnected) {
+            translation.textContent = "AI 翻译失败";
+            translation.title = error.message;
+          }
+        });
+
+      continue;
+    }
     globalThis.GCT.cache
       .get(commit.message)
       .catch((cacheError) => {
@@ -142,18 +174,10 @@ function initializeTranslation() {
           translation.title = error.message;
         }
       });
-
-    translation.style.marginLeft = "8px";
-    translation.style.fontSize = "12px";
-    translation.style.color = "var(--fgColor-muted, #656d76)";
-    titleContainer.insertAdjacentElement("afterend", translation);
-    insertedCount++;
   }
 
   console.log("[GCT] 本次新增占位数量：", insertedCount);
 }
-
-let scanTimer = null;
 
 function scheduleTranslation() {
   if (scanTimer !== null) {
@@ -171,7 +195,9 @@ function scheduleTranslation() {
   }, 150);
 }
 
-const observer = new MutationObserver(scheduleTranslation);
+console.log("[GCT] content script 已运行");
+
+globalThis.GCT.builtinTranslator
 
 observer.observe(document.documentElement, {
   childList: true,
@@ -182,4 +208,21 @@ observer.observe(document.documentElement, {
 
 window.addEventListener("popstate", scheduleTranslation);
 
-scheduleTranslation();
+chrome.runtime.sendMessage({ type: "GCT_GET_PROVIDER" })
+  .then((response) => {
+    if (!response?.ok) {
+      throw new Error(response?.error ?? "读取翻译方式失败");
+    }
+
+    if (!["builtin", "openai-compatible"].includes(response.provider)) {
+      throw new Error("不支持当前翻译方式，请重新保存配置");
+    }
+
+    translationProvider = response.provider;
+
+    console.log("[GCT] 当前翻译方式：", translationProvider);
+    scheduleTranslation();
+  })
+  .catch((error) => {
+    console.error("[GCT] 初始化翻译配置失败：", error);
+  });

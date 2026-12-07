@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "description": "在 GitHub 提交记录旁显示中文译文。",
   "permissions": ["storage"],
+  "optional_host_permissions": ["https://*/*"],
   "action": {
     "default_title": "打开翻译设置"
   },
